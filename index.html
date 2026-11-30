@@ -223,6 +223,15 @@
             return document.querySelector('input[name="type"]:checked').value;
           }
 
+          // 仅允许受信任的搜索引擎地址，避免将DOM值直接作为可导航URL
+          function safeEngineUrl(raw) {
+            var allowed = {};
+            for (var i = 0; i < typeInputs.length; i++) {
+              allowed[typeInputs[i].value] = true;
+            }
+            return allowed[raw] ? raw : firstType.value;
+          }
+
           // 当前选中搜索引擎的提示语
           function currentPlaceholder() {
             return document.querySelector('input[name="type"]:checked').getAttribute('data-placeholder');
@@ -259,7 +268,7 @@
               showGroup(savedType);
             }
             searchInput.setAttribute('placeholder', currentPlaceholder());
-            form.action = currentTypeValue();
+            form.action = safeEngineUrl(currentTypeValue());
             applyNewWindow(newWindowEnabled());
           }
 
@@ -267,8 +276,9 @@
           function onTypeChange(e) {
             firstType = e.target;
             searchInput.setAttribute('placeholder', currentPlaceholder());
-            form.action = e.target.value;
-            save('type', e.target.value);
+            var safeType = safeEngineUrl(e.target.value);
+            form.action = safeType;
+            save('type', safeType);
             searchInput.focus();
             showGroup(e.target);
           }
@@ -286,7 +296,8 @@
               searchInput.focus();
               return false;
             }
-            form.action = currentTypeValue() + searchInput.value;
+            var safeBase = safeEngineUrl(currentTypeValue());
+            form.action = safeBase + encodeURIComponent(searchInput.value);
             applyNewWindow(newWindowEnabled());
             if (newWindowEnabled()) {
               window.open(form.action, String(+new Date()));
